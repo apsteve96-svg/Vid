@@ -1,0 +1,22 @@
+version: 1
+engines:
+  wan21:
+    module: africreator.engines.wan21
+    class: Wan21Engine
+    enabled: false
+    reason: "Adapter is not implemented or validated yet."
+  ltx:
+    module: africreator.engines.ltx
+    class: LtxEngine
+    enabled: false
+    reason: "Adapter is not implemented or validated yet."
+  comfyui:
+    module: africreator.engines.comfyui
+    class: ComfyUIEngine
+    enabled: false
+    reason: "Planned workflow backend; endpoint and workflow must be configured."
+  ffmpeg:
+    module: africreator.media.ffmpeg
+    class: FFmpegTools
+    enabled: false
+    reason: "Media utility module is planned; verify FFmpeg availability in runtime."
