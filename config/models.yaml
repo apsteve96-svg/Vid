@@ -2,14 +2,20 @@ version: 1
 # Catalogue only. Weights are fetched at runtime, never stored in this repository.
 models:
   - id: wan21-t2v-1.3b
-    name: Wan 2.1 Text-to-Video 1.3B
+    name: Wan 2.1 Text-to-Video 1.3B (Diffusers)
     task: text-to-video
     source: huggingface
-    repo_id: Wan-AI/Wan2.1-T2V-1.3B
+    repo_id: Wan-AI/Wan2.1-T2V-1.3B-Diffusers
     revision: main
     engine: wan21
     enabled: true
-    notes: "480p is the recommended starting target in upstream documentation. Validate GPU memory on the selected runtime."
+    validation:
+      status: smoke-tested
+      runtime: "Google Colab Tesla T4, 14.56 GiB VRAM"
+      diffusers: "0.43.0"
+      precision: "float16"
+      output: "832x480, 9 frames, H.264 MP4"
+    notes: "Short smoke test succeeded. Longer clips, quality, stability and reproducibility remain to be benchmarked."
     license_review_required: true
 
   - id: ltx-video-2b
@@ -20,7 +26,7 @@ models:
     revision: main
     engine: ltx
     enabled: false
-    notes: "Legacy catalogue placeholder. Upstream directs new projects to LTX-2 / LTX-2.5; adapter and exact model card must be reviewed before activation."
+    notes: "Legacy catalogue placeholder. Adapter and exact model card must be reviewed before activation."
     license_review_required: true
 
   - id: faster-whisper-small
