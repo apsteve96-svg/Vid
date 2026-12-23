@@ -3,8 +3,8 @@ engines:
   wan21:
     module: africreator.engines.wan21
     class: Wan21Engine
-    enabled: true
-    reason: "Validated on Google Colab Tesla T4 with Wan 2.1 T2V 1.3B, Diffusers 0.43.0, FP16, balanced device map; short 832x480 H.264 MP4 smoke test passed."
+    enabled: false
+    reason: "Adapter is implemented; direct WanPipeline inference passed on Colab T4, but the adapter itself still needs an end-to-end contract test before activation."
   ltx:
     module: africreator.engines.ltx
     class: LtxEngine
