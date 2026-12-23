@@ -2,96 +2,75 @@
 
 ## 1. Goals
 
-Build a modular video-production system that can be controlled from Android and run expensive inference on temporary cloud GPU sessions. The system must remain useful when one provider is unavailable.
+Build a modular video-production system controlled from Android, with expensive inference on temporary cloud GPU sessions. The system must remain useful when one provider is unavailable.
 
 ## 2. High-level components
 
 ```text
-Android browser
+Android browser / phone
     |
-    v
-Project / Job interface (phase 2)
+Project / Job interface (planned)
     |
-    v
 Pipeline Orchestrator
     |-- Prompt & Scene Planner
     |-- Engine Registry
-    |     |-- Wan adapter (planned)
+    |     |-- Wan 2.1 T2V adapter (implemented; short T4 smoke test passed)
     |     |-- LTX adapter (planned)
     |     |-- ComfyUI adapter (planned)
-    |-- Presenter / Lip-sync adapters (optional)
-    |-- Voice / TTS adapter (optional)
-    |-- Transcription adapter (optional)
-    |-- FFmpeg post-production
+    |-- Presenter consistency / lip-sync (planned)
+    |-- Voice / TTS (planned)
+    |-- Transcription / subtitles (planned)
+    |-- FFmpeg post-production (planned)
     |
-    +--> Model Manager --> Hugging Face Hub / approved model sources
-    |                    --> persistent cache when available
+Model Manager --> Hugging Face Hub --> runtime cache
     |
-    +--> Runtime storage --> MP4 / audio / subtitles / project metadata
+Runtime storage --> clips / audio / subtitles / final MP4
 ```
 
 ## 3. Engine contract
 
-Every video engine should implement the same conceptual operations:
+Every video engine implements a common request/result contract. It validates the request, checks runtime requirements, generates a clip and returns output metadata.
 
-- report its identifier and capabilities;
-- validate a generation request;
-- check required model files and runtime dependencies;
-- generate a video from a normalized request;
-- return a structured result with output path, metadata, and logs.
-
-Adapters must not assume a particular GPU provider. Runtime-specific setup belongs in profiles or adapter configuration.
+Wan is loaded lazily so importing the application does not require GPU libraries. The adapter uses FP16 and Accelerate's balanced device placement with a bounded GPU/CPU memory map. It reuses the Hugging Face cache and can be configured for offline-only loading.
 
 ## 4. Model lifecycle (BOTH)
 
 1. Read the model catalogue.
-2. Check whether the model exists in the configured cache.
-3. If present and valid, reuse it.
-4. If absent, download from the configured upstream repository.
-5. Verify the download completed and record the resolved revision.
-6. Keep cache between jobs when the provider supports persistent storage.
-7. If the runtime is ephemeral, allow re-download and instruct the user to preserve outputs separately.
+2. Reuse a valid cache when present.
+3. Otherwise download from the configured upstream repository.
+4. Verify completion and record the revision.
+5. Persist cache only when the runtime offers durable storage.
+6. Keep model weights outside Git.
 
-No model weights belong in Git. Large weights should be fetched at runtime from their official host.
+## 5. Validated Wan profile
 
-## 5. Runtime profiles
-
-- **Kaggle:** notebook-first batch execution; GPU availability, internet access, disk, and session limits vary.
-- **Colab:** notebook-first alternative; free GPU is not guaranteed.
-- **Local Android:** user interface and lightweight orchestration only. The phone's 8 GB physical RAM is not treated as sufficient for large diffusion video models.
-- **Future hosted worker:** optional, only if a sustainable free or paid compute option is explicitly chosen.
+- Runtime: Google Colab, NVIDIA Tesla T4, 14.56 GiB VRAM.
+- Versions observed: PyTorch 2.14.1+cu130, Diffusers 0.43.0, Transformers 5.24.1, Hugging Face Hub 1.33.0.
+- Precision: FP16.
+- Device map: balanced; observed text encoder on CPU, Transformer and VAE on GPU.
+- Smoke output: H.264 MP4, 832×480, 9 frames at 8 fps, 1.125 seconds, 44,126 bytes.
+- This proves one short inference/export run only. It is not a long-form performance or quality benchmark.
 
 ## 6. Media pipeline
 
-Canonical internal project representation should include:
-- project ID and creation time;
-- aspect ratio and target resolution;
-- ordered scenes with prompt, duration, and optional reference media;
-- generated clip paths;
-- voice-over and music paths;
-- subtitle file;
-- final render path and export settings.
-
-FFmpeg is the deterministic post-production layer: normalize clip dimensions/frame rate, concatenate scenes, mix audio, burn or mux subtitles, and export MP4.
+A project stores ordered scenes, prompts, dimensions, duration, seed, generated clips, voice, music, subtitles and final render settings. FFmpeg will normalize frame rate and dimensions, concatenate scenes, mix audio and export MP4.
 
 ## 7. Reliability and safety
 
 - Each stage writes logs and a status record.
-- Failed engine jobs must not erase successful intermediate clips.
-- Outputs are stored outside the model cache.
-- Validate file paths and media types before processing.
-- Do not expose secrets in logs.
-- Model downloads must use pinned revisions for reproducible production once validated.
-- Respect model licences, voice rights, and consent for face/voice likenesses.
+- Failed jobs must not erase successful intermediate clips.
+- Outputs stay outside the model cache.
+- Validate file paths and media types.
+- Never expose tokens in logs or Git.
+- Respect model licences and consent for face/voice likenesses.
+- Free GPU sessions can be interrupted; save outputs outside the runtime.
 
-## 8. Delivery milestones
+## 8. Roadmap
 
-1. **Foundation (this commit):** project structure, registry, catalogue, model cache utility, CLI.
-2. **Runtime validation:** Kaggle notebook, environment diagnostics, FFmpeg test render.
-3. **First generation adapter:** choose one model/runtime combination and validate it end-to-end.
-4. **Second engine:** add a genuinely interchangeable adapter and fallback selection.
-5. **Presenter pipeline:** TTS, portrait animation/lip-sync, subtitles.
-6. **Android control panel:** project creation, job status, upload/download.
-7. **Automation:** queued multi-scene jobs, resumable execution, output packaging.
-
-A milestone is complete only after a real run and saved test evidence.
+1. Foundation and diagnostics.
+2. Wan adapter and short real GPU inference: smoke test passed.
+3. Benchmark longer clips and improve quality/resumability.
+4. Add a second interchangeable video engine.
+5. Add TTS, subtitles and consent-aware lip-sync.
+6. Build Android-friendly project/job interface.
+7. Add multi-scene orchestration and packaging.
